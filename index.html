@@ -1,0 +1,753 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>BI das Unidades de Conservação</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Painel de monitoramento ambiental das quatro Unidades de Conservação municipais de Porto Alegre: fauna, flora, espécies ameaçadas e endêmicas, qualidade da água (IQA), educação ambiental e mapa dos limites. Filtra por unidade, tem tabelas pesquisáveis de espécies e atividades. Parecido com um dashboard de BI ou boletim de monitoramento de campo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* Layout: cabeçalho fixo com abas; conteúdo em painéis de largura máxima 1240px; mapas em SVG sem mapa-base. */
+:root{
+  --bg:#f1f3ee; --surface:#fbfcfa; --surface2:#e8ece5; --ink:#16211c; --muted:#56645c; --line:#d6ddd3;
+  --accent:#1d5c47; --accent-ink:#ffffff; --seq:#257de0; --track:#e3e8e0;
+  --c-PNMSH:#257de0; --c-PNMO:#f47230; --c-RBLJL:#00b894; --c-RVSSP:#6a4ce2;
+  --k-otima:#1b8a3a; --k-boa:#7cb518; --k-razoavel:#f2c200; --k-ruim:#f47230; --k-pessima:#d93a3a;
+  --warn:#9a5b00; --warn-bg:#fdf1d8; --bad:#a32424; --bad-bg:#fbe4e2; --ok:#1b6b32; --ok-bg:#e0f2e4;
+  --font:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif; --mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0e1411; --surface:#151d19; --surface2:#1d2722; --ink:#e8eee9; --muted:#9aa89f; --line:#2a352f;
+  --accent:#6fcf9f; --accent-ink:#0e1411; --seq:#338ced; --track:#25302a;
+  --c-PNMSH:#338ced; --c-PNMO:#e76624; --c-RBLJL:#00a888; --c-RVSSP:#9887ef;
+  --k-otima:#2fae52; --k-boa:#8fc72a; --k-razoavel:#e0b400; --k-ruim:#ea6a2a; --k-pessima:#e85555;
+  --warn:#f2b84b; --warn-bg:#33270f; --bad:#ff8c88; --bad-bg:#3a1c1b; --ok:#7dd694; --ok-bg:#16301f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1411; --surface:#151d19; --surface2:#1d2722; --ink:#e8eee9; --muted:#9aa89f; --line:#2a352f;
+  --accent:#6fcf9f; --accent-ink:#0e1411; --seq:#338ced; --track:#25302a;
+  --c-PNMSH:#338ced; --c-PNMO:#e76624; --c-RBLJL:#00a888; --c-RVSSP:#9887ef;
+  --k-otima:#2fae52; --k-boa:#8fc72a; --k-razoavel:#e0b400; --k-ruim:#ea6a2a; --k-pessima:#e85555;
+  --warn:#f2b84b; --warn-bg:#33270f; --bad:#ff8c88; --bad-bg:#3a1c1b; --ok:#7dd694; --ok-bg:#16301f; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 var(--font);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 40px;margin:0}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{margin:0;font-weight:600;text-wrap:balance}
+h1{font-size:22px;letter-spacing:-.01em}
+h2{font-size:17px}
+h3{font-size:14px}
+.top{padding:18px 0 10px;display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;align-items:flex-end}
+.top p{margin:4px 0 0;color:var(--muted);max-width:68ch}
+.stamp{font:12px var(--mono);color:var(--muted);text-align:right}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
+.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:thin}
+.tab{border:0;background:none;color:var(--muted);font:500 13px var(--font);padding:8px 12px;border-radius:6px;cursor:pointer;white-space:nowrap}
+.tab:hover{background:var(--surface2);color:var(--ink)}
+.tab[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}
+.ucs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.ucs .lbl{font:11px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-right:4px}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--ink);font:500 12px var(--font);padding:4px 10px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip:hover{border-color:var(--muted)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+main{padding-top:16px}
+section.pane{display:none}
+section.pane.on{display:block}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.kpis{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));margin-bottom:14px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px;min-width:0}
+.kpi .l{font-size:12px;color:var(--muted)}
+.kpi .v{font:600 28px/1.15 var(--font);letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:2px 0}
+.kpi .s{font-size:12px;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0}
+.card>h2,.card>h3{margin-bottom:2px}
+.sub{color:var(--muted);font-size:12px;margin:0 0 12px}
+.sec{margin:26px 0 10px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.sec h2{font-size:18px}
+.sec span{color:var(--muted);font-size:13px}
+.note{font-size:12px;color:var(--muted);margin-top:10px}
+.note b{color:var(--ink);font-weight:600}
+.alert{border-radius:6px;padding:8px 12px;font-size:13px;margin:8px 0}
+.alert.warn{background:var(--warn-bg);color:var(--warn)}
+.alert.bad{background:var(--bad-bg);color:var(--bad)}
+.alert.ok{background:var(--ok-bg);color:var(--ok)}
+/* barras horizontais */
+.hb{display:grid;gap:7px}
+.hb .r{display:grid;grid-template-columns:minmax(80px,.9fr) 2.4fr auto;gap:10px;align-items:center;font-size:13px}
+.hb .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hb .t{background:var(--track);height:12px;border-radius:2px;position:relative}
+.hb .f{height:100%;border-radius:0 4px 4px 0;min-width:2px}
+.hb .v{font:500 12px var(--mono);min-width:3ch;text-align:right;font-variant-numeric:tabular-nums}
+.hb .r.dim{opacity:.35}
+/* colunas */
+.cols{position:relative;height:190px;display:flex;align-items:flex-end;gap:3px;padding:14px 0 0 30px;border-bottom:1px solid var(--line)}
+.cols .gl{position:absolute;left:30px;right:0;border-top:1px dashed var(--line);height:0}
+.cols .gl i{position:absolute;left:-30px;top:-8px;width:26px;text-align:right;font:10px var(--mono);color:var(--muted);font-style:normal}
+.col{flex:1;display:flex;flex-direction:column-reverse;height:100%;min-width:0;position:relative;z-index:1}
+.col .seg{width:100%;border-top:2px solid var(--surface)}
+.col .seg:last-child{border-radius:3px 3px 0 0}
+.col .tot{position:absolute;left:0;right:0;text-align:center;font:500 10px var(--mono);color:var(--muted)}
+.xl{display:flex;gap:3px;padding-left:30px;margin-top:4px}
+.xl span{flex:1;font:10px var(--mono);color:var(--muted);text-align:center;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:clip}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+/* tabelas */
+.tw{overflow:auto;max-height:540px;border:1px solid var(--line);border-radius:6px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{position:sticky;top:0;background:var(--surface2);text-align:left;font:600 11px var(--font);text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:7px 10px;z-index:1;white-space:nowrap}
+td{padding:6px 10px;border-top:1px solid var(--line);vertical-align:top}
+td.num,th.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+em.sp{font-style:italic}
+.badge{display:inline-block;font:500 11px var(--font);padding:1px 7px;border-radius:999px;border:1px solid var(--line);margin:1px 3px 1px 0;white-space:nowrap}
+.badge.thr{background:var(--bad-bg);color:var(--bad);border-color:transparent}
+.badge.exo{background:var(--warn-bg);color:var(--warn);border-color:transparent}
+.badge.end{background:var(--ok-bg);color:var(--ok);border-color:transparent}
+.badge.med{background:var(--surface2);color:var(--ink)}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+input[type=search],select{font:13px var(--font);padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);min-width:0}
+input[type=search]{flex:1 1 200px}
+.mdots{display:inline-flex;gap:3px}
+.mdots i{width:9px;height:9px;border-radius:50%;border:1px solid var(--muted);display:inline-block}
+.mdots i.on{background:var(--ink);border-color:var(--ink)}
+/* mapa */
+svg.map{width:100%;height:auto;display:block;background:var(--surface2);border-radius:6px}
+svg.map text{font:11px var(--font);fill:var(--ink);paint-order:stroke;stroke:var(--surface2);stroke-width:3px}
+.mini{display:grid;gap:6px}
+.stat{display:flex;justify-content:space-between;gap:10px;font-size:13px;border-top:1px solid var(--line);padding:5px 0}
+.stat b{font-family:var(--mono);font-weight:500}
+/* matriz de cobertura */
+.cov td,.cov th{text-align:center}
+.cov td:first-child,.cov th:first-child{text-align:left}
+.lv{display:inline-block;width:22px;height:22px;border-radius:4px;line-height:22px;font:600 11px var(--mono);color:var(--ink)}
+.lv0{background:var(--bad-bg);color:var(--bad)}
+.lv1{background:var(--warn-bg);color:var(--warn)}
+.lv2{background:var(--ok-bg);color:var(--ok)}
+/* iqa */
+.dumb{display:grid;gap:5px}
+.dumb .r{display:grid;grid-template-columns:70px 1fr 78px;gap:10px;align-items:center;font-size:12px}
+.dumb .tr{position:relative;height:22px;border-radius:3px;overflow:hidden;display:flex}
+.dumb .tr>i{display:block;height:100%;opacity:.28}
+.dumb .pt{position:absolute;top:50%;width:12px;height:12px;border-radius:50%;transform:translate(-50%,-50%);border:2px solid var(--ink);background:var(--surface)}
+.dumb .pt.b{background:var(--ink)}
+.dumb .ln{position:absolute;top:50%;height:2px;background:var(--ink);transform:translateY(-50%)}
+.dumb .v{font:11px var(--mono);color:var(--muted);text-align:right}
+.heat td,.heat th{text-align:center;padding:4px 6px}
+.heat td:first-child,.heat th:first-child{text-align:left}
+.prog{height:14px;background:var(--track);border-radius:3px;overflow:hidden;display:flex}
+.prog i{display:block;height:100%}
+button.more{font:500 12px var(--font);padding:6px 12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;cursor:pointer;margin-top:8px}
+#tip{position:fixed;z-index:50;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;padding:5px 8px;border-radius:5px;max-width:260px;display:none;line-height:1.35}
+.foot{margin-top:30px;font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+ul.tight{margin:6px 0 0;padding-left:18px}
+ul.tight li{margin:3px 0}
+@media (max-width:560px){.hb .r{grid-template-columns:minmax(70px,.8fr) 1.6fr auto}.kpi .v{font-size:24px}}
+@media (prefers-reduced-motion:no-preference){.hb .f,.col .seg{transition:width .3s,height .3s}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Monitoramento das Unidades de Conservação de Porto Alegre</h1>
+      <p>Fauna, flora, espécies ameaçadas e endêmicas, qualidade da água, educação ambiental e território das quatro UCs municipais.</p>
+    </div>
+    <div class="stamp" id="stamp"></div>
+  </header>
+  <div class="bar">
+    <nav class="tabs" role="tablist" id="tabs"></nav>
+    <div class="ucs" id="ucfilter"></div>
+  </div>
+  <main id="app"><p style="color:var(--muted)">Carregando dados…</p></main>
+  <footer class="foot" id="foot"></footer>
+</div>
+<div id="tip" role="tooltip"></div>
+
+<script>
+const REF='2026-12-10';
+const TABS=[['visao','Visão geral'],['fauna','Fauna'],['flora','Flora'],['lista','Lista florística'],['interesse','Espécies de interesse'],['agua','Água'],['educ','Educação ambiental'],['terr','Território'],['dados','Dados e fontes']];
+const COBERTURA_TEMAS=['Fauna: totais por grupo','Fauna: lista nominal','Flora: riqueza e ameaçadas','Flora: fitossociologia','Água: IQA por estação','Água: parâmetros brutos','Educação ambiental','Limites (KMZ)','Pontos georreferenciados'];
+const COBERTURA={ // 2 completo, 1 parcial, 0 sem dados
+  PNMSH:[2,2,2,2,2,0,1,2,0], PNMO:[2,2,2,1,2,0,2,2,0], RBLJL:[2,2,2,1,2,0,2,2,0], RVSSP:[2,2,2,1,2,0,1,2,0]};
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const nf=(n,d=0)=>Number(n).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const col=c=>`var(--c-${c})`;
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const avg=a=>a.length?sum(a)/a.length:0;
+const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const fmtDate=d=>d?d.split('-').reverse().join('/'):'—';
+const mlabel=m=>MES[+m.slice(5)-1]+'/'+m.slice(2,4);
+let D={}, UC={}, S={uc:'all',tab:'visao',edu:{status:'Realizada',type:'all',q:'',n:60},sp:{group:'all',flag:'all',q:''},int:{tipo:'all',q:''},fl:{cat:'all',hab:'all',q:'',n:150},phy:'PNMSH'};
+const ucs=()=>D.ucs.filter(u=>S.uc==='all'||u.code===S.uc);
+const dim=c=>S.uc!=='all'&&S.uc!==c;
+
+Promise.all(['ucs','geo','fauna','flora','agua','educacao','flora_lista'].map(n=>fetch('data/'+n+'.json').then(r=>{if(!r.ok)throw new Error(n);return r.json()})))
+ .then(([u,g,f,fl,a,e,fx])=>{D={ucs:u,geo:g,fauna:f,flora:fl,agua:a,edu:e,fl_lista:fx};u.forEach(x=>UC[x.code]=x);init()})
+ .catch(e=>{$('#app').innerHTML='<div class="alert bad">Não foi possível carregar os dados ('+esc(e.message)+').</div>'});
+
+function init(){
+  $('#stamp').innerHTML='Dados até '+fmtDate(REF)+'<br>4 unidades · 6 fontes';
+  $('#tabs').innerHTML=TABS.map(t=>`<button class="tab" role="tab" data-tab="${t[0]}">${t[1]}</button>`).join('');
+  $('#ucfilter').innerHTML='<span class="lbl">Unidade</span>'+[['all','Todas'],...D.ucs.map(u=>[u.code,u.short])].map(([c,l])=>`<button class="chip" data-uc="${c}">${c==='all'?'':`<span class="dot" style="background:${col(c)}"></span>`}${esc(l)}</button>`).join('');
+  $('#app').innerHTML=TABS.map(t=>`<section class="pane" id="p-${t[0]}" role="tabpanel"></section>`).join('');
+  $('#foot').innerHTML='Fontes: relatórios técnicos de monitoramento (RVS São Pedro, PNM Saint\'Hilaire), apresentação do ano contratual, planilha de agendamentos de educação ambiental, KMZ de limites e zonas de amortecimento. Detalhes e pendências na aba <a href="#dados" style="color:var(--accent)">Dados e fontes</a>.';
+  document.addEventListener('click',e=>{
+    const t=e.target.closest('[data-tab]'); if(t){go(t.dataset.tab);return}
+    const c=e.target.closest('[data-uc]'); if(c){S.uc=c.dataset.uc;render();return}
+    const a=e.target.closest('[data-act]'); if(a){act(a);return}
+  });
+  document.addEventListener('input',e=>{const a=e.target.closest('[data-in]'); if(a)act(a)});
+  document.addEventListener('change',e=>{const a=e.target.closest('select[data-in]'); if(a)act(a)});
+  tipInit();
+  window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h)){S.tab=h;render()}});
+  const h=location.hash.slice(1); if(TABS.some(t=>t[0]===h))S.tab=h;
+  render();
+}
+function go(t){S.tab=t;location.hash=t;render();window.scrollTo({top:0})}
+function render(){
+  $$('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===S.tab));
+  $$('.chip[data-uc]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.uc===S.uc));
+  $$('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+S.tab));
+  const fn={visao:vVisao,fauna:vFauna,flora:vFlora,lista:vLista,interesse:vInteresse,agua:vAgua,educ:vEduc,terr:vTerr,dados:vDados}[S.tab];
+  $('#p-'+S.tab).innerHTML=fn();
+  const after={fauna:()=>{speciesTable()},interesse:()=>{intTable()},lista:()=>{listaTable()},educ:()=>{eduTable()}}[S.tab]; if(after)after();
+}
+function act(a){
+  const k=a.dataset.act||a.dataset.in, v=a.value;
+  if(k==='spgroup'){S.sp.group=a.dataset.v;render()}
+  else if(k==='spflag'){S.sp.flag=a.dataset.v;render()}
+  else if(k==='spq'){S.sp.q=v;speciesTable()}
+  else if(k==='inttipo'){S.int.tipo=a.dataset.v;render()}
+  else if(k==='intq'){S.int.q=v;intTable()}
+  else if(k==='flcat'){S.fl.cat=a.dataset.v;S.fl.n=150;render()}
+  else if(k==='flhab'){S.fl.hab=v;S.fl.n=150;listaTable()}
+  else if(k==='flq'){S.fl.q=v;S.fl.n=150;listaTable()}
+  else if(k==='flmore'){S.fl.n+=250;listaTable()}
+  else if(k==='phy'){S.phy=a.dataset.v;render()}
+  else if(k==='edustatus'){S.edu.status=a.dataset.v;S.edu.n=60;render()}
+  else if(k==='edutype'){S.edu.type=v;S.edu.n=60;eduTable()}
+  else if(k==='eduq'){S.edu.q=v;S.edu.n=60;eduTable()}
+  else if(k==='edumore'){S.edu.n+=100;eduTable()}
+  else if(k==='mapza'){S.za=!S.za;render()}
+}
+function tipInit(){
+  const t=$('#tip');
+  const show=(e)=>{const el=e.target.closest('[data-tip]'); if(!el){t.style.display='none';return}
+    t.textContent=el.dataset.tip;t.style.display='block';
+    const w=t.offsetWidth,h=t.offsetHeight;let x=e.clientX+12,y=e.clientY+14; if(x+w>innerWidth-8)x=e.clientX-w-12; if(y+h>innerHeight-8)y=e.clientY-h-12; t.style.left=x+'px';t.style.top=y+'px'};
+  document.addEventListener('mousemove',show); document.addEventListener('mouseleave',()=>t.style.display='none');
+  document.addEventListener('click',e=>{if(!e.target.closest('[data-tip]'))t.style.display='none'});
+}
+/* ---------- componentes ---------- */
+const kpi=(l,v,s,tip)=>`<div class="kpi"${tip?` data-tip="${esc(tip)}"`:''}><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s||''}</div></div>`;
+const chips=(items,cur,key)=>items.map(([v,l])=>`<button class="chip" data-act="${key}" data-v="${esc(v)}" aria-pressed="${cur===v}">${esc(l)}</button>`).join('');
+function hbars(items,o={}){ // items:{label,value,color,tip,dim,suffix}
+  const max=o.max||Math.max(1,...items.map(i=>i.value));
+  return `<div class="hb">`+items.map(i=>`<div class="r${i.dim?' dim':''}" ${i.tip?`data-tip="${esc(i.tip)}"`:''}><div class="n" title="${esc(i.label)}">${i.html||esc(i.label)}</div><div class="t"><div class="f" style="width:${Math.max(0,i.value/max*100)}%;background:${i.color||'var(--seq)'}"></div></div><div class="v">${o.fmt?o.fmt(i.value):nf(i.value)}${i.suffix||''}</div></div>`).join('')+`</div>`;
+}
+function columns(cats,series,o={}){ // cats:[label]; series:[{name,color,values[]}]
+  const tot=cats.map((_,i)=>sum(series.map(s=>s.values[i]||0)));
+  let max=Math.max(1,...tot); const step=o.step||niceStep(max); max=Math.ceil(max/step)*step;
+  const gl=[]; for(let v=0;v<=max;v+=step) gl.push(v);
+  const g=gl.map(v=>`<div class="gl" style="bottom:${v/max*100}%"><i>${v}</i></div>`).join('');
+  const cs=cats.map((c,i)=>`<div class="col" data-tip="${esc(c)}: ${series.map(s=>s.name+' '+(s.values[i]||0)).join(' · ')}${series.length>1?' · total '+tot[i]:''}">${series.map(s=>s.values[i]?`<div class="seg" style="height:${s.values[i]/max*100}%;background:${s.color}"></div>`:'').join('')}${o.totals&&tot[i]?`<div class="tot" style="bottom:calc(${tot[i]/max*100}% + 2px)">${tot[i]}</div>`:''}</div>`).join('');
+  const lab=cats.map((c,i)=>`<span>${(o.every&&i%o.every)?'':esc(o.short?o.short(c):c)}</span>`).join('');
+  return `<div class="cols" style="height:${o.h||190}px">${g}${cs}</div><div class="xl">${lab}</div>`+(series.length>1?`<div class="legend">${series.map(s=>`<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('')}</div>`:'');
+}
+function niceStep(m){const r=m/4;const p=Math.pow(10,Math.floor(Math.log10(r)));const f=r/p;return (f<=1?1:f<=2?2:f<=5?5:10)*p}
+const ucDot=c=>`<span class="dot" style="background:${col(c)}" title="${esc(UC[c]?.short||c)}"></span>`;
+const ucTag=c=>`<span style="white-space:nowrap">${ucDot(c)} ${c}</span>`;
+const sci=s=>`<em class="sp">${esc(s)}</em>`;
+function mdots(m,months){return `<span class="mdots">${[...m].map((x,i)=>`<i class="${x==='1'?'on':''}" data-tip="${months[i]}: ${x==='1'?'registrada':'sem registro'}"></i>`).join('')}</span>`}
+
+/* ---------- mapa ---------- */
+function mapSVG(layers,o={}){ // layers:[{ring,uc,kind,label}]
+  const w=o.w||640,h=o.h||o.w*0.66||420,pad=o.pad||16;
+  const pts=layers.flatMap(l=>l.ring); const lat0=pts.reduce((a,p)=>a+p[1],0)/pts.length; const kx=Math.cos(lat0*Math.PI/180);
+  const xs=pts.map(p=>p[0]*kx),ys=pts.map(p=>-p[1]);
+  const minx=Math.min(...xs),maxx=Math.max(...xs),miny=Math.min(...ys),maxy=Math.max(...ys);
+  const sc=Math.min((w-2*pad)/(maxx-minx||1),(h-2*pad)/(maxy-miny||1));
+  const ox=(w-(maxx-minx)*sc)/2,oy=(h-(maxy-miny)*sc)/2;
+  const P=p=>[(ox+(p[0]*kx-minx)*sc),(oy+(-p[1]-miny)*sc)];
+  const d=r=>'M'+r.map(p=>P(p).map(v=>v.toFixed(1)).join(',')).join('L')+'Z';
+  const kmpx=sc/110.574; // px por km
+  let body='';
+  layers.forEach(l=>{
+    const c=col(l.uc),dm=l.dim?.25:1;
+    if(l.kind==='za') body+=`<path d="${d(l.ring)}" style="fill:${c};fill-opacity:${.10*dm};stroke:${c};stroke-opacity:${.7*dm}" stroke-width="1.2" stroke-dasharray="5 3" vector-effect="non-scaling-stroke" data-tip="${esc(l.tip||'')}"/>`;
+  });
+  layers.forEach(l=>{
+    const c=col(l.uc),dm=l.dim?.3:1;
+    if(l.kind==='limite'){
+      body+=`<path d="${d(l.ring)}" style="fill:${c};fill-opacity:${(o.big?.85:.9)*dm};stroke:${c};stroke-opacity:${dm}" stroke-width="${o.big?1.5:2}" vector-effect="non-scaling-stroke" data-tip="${esc(l.tip||'')}"/>`;
+      if(o.marker){const xy=l.ring.map(P);const cx=avg(xy.map(p=>p[0])),cy=avg(xy.map(p=>p[1]));body+=`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="7" style="fill:none;stroke:${c};stroke-opacity:${dm}" stroke-width="2"/><text x="${(cx+11).toFixed(1)}" y="${(cy+4).toFixed(1)}" style="opacity:${dm}">${esc(l.label||'')}</text>`}
+    }
+  });
+  // barra de escala
+  const nice=[0.1,0.2,0.5,1,2,5,10,20].find(k=>k*kmpx>=w*0.14)||20; const bw=nice*kmpx;
+  body+=`<g transform="translate(${pad},${h-pad})"><rect x="0" y="-5" width="${bw}" height="4" fill="var(--ink)"/><text x="0" y="-10" style="stroke:none">${nice<1?nf(nice,1):nice} km</text></g>`;
+  body+=`<g transform="translate(${w-pad-10},${pad+10})"><path d="M0,8 L0,-8 M-4,-3 L0,-9 L4,-3" stroke="var(--ink)" fill="none" stroke-width="1.5"/><text x="-4" y="22" style="stroke:none">N</text></g>`;
+  return `<svg class="map" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(o.aria||'Mapa das unidades de conservação')}">${body}</svg>`;
+}
+function geoLayers(codes,{za=true,labels=true}={}){
+  const L=[];
+  D.geo.filter(g=>codes.includes(g.uc)).forEach(g=>{
+    if(g.kind==='za'&&!za)return;
+    L.push({ring:g.ring,uc:g.uc,kind:g.kind,label:UC[g.uc].short,dim:S.uc!=='all'&&g.uc!==S.uc&&codes.length>1,tip:`${UC[g.uc].short} · ${g.label} · ${nf(g.area_km2*100,0)} ha`});
+  });
+  return L;
+}
+
+/* ---------- 1. VISÃO GERAL ---------- */
+function totals(){
+  const us=ucs().map(u=>u.code);
+  const f=D.fauna.summary.filter(s=>us.includes(s.uc));
+  return {nat:sum(f.map(s=>s.nativas)),exo:sum(f.map(s=>s.exoticas))};
+}
+function vVisao(){
+  const us=ucs(),codes=us.map(u=>u.code),all=S.uc==='all';
+  const T=totals();
+  const fl=D.flora.richness.filter(r=>codes.includes(r.uc));
+  const thrCount=all?D.flora.consolidado.ameacadas:D.flora.threatened.filter(t=>t.ucs.includes(S.uc)).length;
+  const st=D.agua.stations.filter(s=>codes.includes(s.uc));
+  const ed=D.edu.records.filter(r=>codes.includes(r.uc)&&r.status==='Realizada');
+  const part=sum(ed.map(r=>r.n||0));
+  const ruins=st.filter(s=>s.c2<=50).length;
+  const kp=[
+    kpi('Área protegida',nf(sum(us.map(u=>u.area_oficial_ha)),0)+' ha',all?'4 unidades':esc(us[0].cat),'Área oficial informada nos relatórios'),
+    kpi('Fauna silvestre',nf(T.nat),`${T.exo} exóticas registradas`,all?'Soma por UC; espécies presentes em mais de uma UC contam em cada uma':'Espécies nativas registradas na UC'),
+    kpi('Flora',all?nf(D.flora.consolidado.total):nf(fl[0].total),all?'espécies (quadro consolidado)':'espécies registradas'),
+    kpi('Flora ameaçada',nf(thrCount),all?'espécies (RS/BR)':'espécies na lista nominal'),
+    kpi('IQA 2ª campanha',nf(avg(st.map(s=>s.c2)),0),`${ruins} de ${st.length} estações Ruim ou Péssima`,'Média do IQA das estações; escala 0–100'),
+    kpi('Atividades realizadas',nf(ed.length),`${nf(part)} participantes informados`,'Planilha de agendamentos; status Realizada')
+  ].join('');
+  // matriz de cobertura
+  const cov=`<div class="tw" style="max-height:none"><table class="cov"><thead><tr><th>Tema</th>${D.ucs.map(u=>`<th>${ucDot(u.code)} ${u.code}</th>`).join('')}</tr></thead><tbody>${COBERTURA_TEMAS.map((t,i)=>`<tr><td>${t}</td>${D.ucs.map(u=>{const v=COBERTURA[u.code][i];return `<td><span class="lv lv${v}" data-tip="${['Sem dados','Dados parciais','Dados completos'][v]}">${['–','~','✓'][v]}</span></td>`}).join('')}</tr>`).join('')}</tbody></table></div><p class="note">✓ completo · ~ parcial · – sem dados. Mostra o que ainda falta alimentar em cada unidade.</p>`;
+  // atenção
+  const a=[];
+  const ruim=D.agua.stations.filter(s=>s.c2<=50&&codes.includes(s.uc));
+  if(ruim.length)a.push(`<b>${ruim.length} estações</b> com IQA Ruim ou Péssimo na 2ª campanha: ${ruim.map(s=>s.station+' ('+s.c2+')').join(', ')}.`);
+  const queda=D.agua.stations.filter(s=>codes.includes(s.uc)).map(s=>({...s,d:s.c2-s.c1})).sort((x,y)=>x.d-y.d)[0];
+  if(queda&&queda.d<0)a.push(`Maior queda de IQA entre campanhas: <b>${queda.station}</b> (${queda.c1} → ${queda.c2}).`);
+  const exo=D.fauna.species.filter(r=>r.origin==='Exótica'&&codes.includes(r.uc));
+  if(exo.length)a.push(`<b>${exo.length} registros de fauna exótica</b>: ${[...new Set(exo.map(r=>r.common||r.sci))].slice(0,6).join(', ')}.`);
+  if(codes.includes('PNMSH'))a.push(`PNM Saint'Hilaire: <em>Urochloa decumbens</em> domina as parcelas 1–5 do levantamento campestre (cobertura 3–4).`);
+  if(codes.includes('RBLJL'))a.push('REBIO do Lami: invasão por <em>Melinis repens</em> registrada na fitossociologia campestre.');
+  if(codes.includes('RVSSP'))a.push('RVS São Pedro: rã-touro (<em>Lithobates catesbeianus</em>) registrada em 5 dos 6 meses; fogo e pastejo equino afetam a vegetação.');
+  const er=D.edu.records.filter(r=>codes.includes(r.uc)&&r.date&&r.date<=REF);
+  const canc=er.filter(r=>['Cancelada','Não realizada'].includes(r.status)).length;
+  a.push(`Educação ambiental: <b>${canc}</b> atividades canceladas ou não realizadas contra ${er.filter(r=>r.status==='Realizada').length} realizadas.`);
+  return `<div class="kpis">${kp}</div>
+  <div class="grid g2">
+    <div class="card"><h2>Mapa das unidades</h2><p class="sub">Limites das UCs e zonas de amortecimento (tracejado) a partir do KMZ. Sem mapa-base.</p>
+      <div class="toolbar"><button class="chip" data-act="mapza" aria-pressed="${S.za!==false}">Zonas de amortecimento</button></div>
+      ${mapSVG(geoLayers(D.ucs.map(u=>u.code),{za:S.za!==false}),{w:640,h:430,marker:true,aria:'Mapa de Porto Alegre com as quatro unidades de conservação'})}
+    </div>
+    <div class="grid" style="align-content:start">
+      <div class="card"><h2>Pontos de atenção</h2><p class="sub">Calculados a partir dos dados carregados.</p><ul class="tight">${a.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+      <div class="card"><h2>Cobertura dos dados</h2><p class="sub">O que já alimenta o painel, por unidade.</p>${cov}</div>
+    </div>
+  </div>
+  <div class="sec"><h2>Unidades</h2></div>
+  <div class="grid g4">${us.map(u=>`<div class="card" style="border-top:3px solid ${col(u.code)}"><h3>${esc(u.name)}</h3><p class="sub">${esc(u.cat)} · ${u.area_oficial_ha} ha</p><p style="margin:0;font-size:13px">${esc(u.destaques)}</p><div class="mini" style="margin-top:10px"><div class="stat"><span>Base legal</span><span style="text-align:right;max-width:60%">${esc(u.base_legal)}</span></div><div class="stat"><span>Plano de manejo</span><span style="text-align:right">${esc(u.plano_manejo)}</span></div></div></div>`).join('')}</div>`;
+}
+
+/* ---------- 2. FAUNA ---------- */
+const GROUPS=['Anfíbios','Répteis','Aves','Mamíferos'];
+function vFauna(){
+  const F=D.fauna,all=S.uc==='all';
+  const T=totals();
+  const panels=GROUPS.map(g=>`<div class="card"><h3>${g}</h3><p class="sub">Espécies nativas por UC</p>${hbars(D.ucs.map(u=>{const s=F.summary.find(x=>x.uc===u.code&&x.group===g);return{label:u.short,value:s.nativas,color:col(u.code),dim:dim(u.code),suffix:s.exoticas?` <small style="color:var(--warn)">+${s.exoticas} exót.</small>`:'',tip:`${u.short}: ${s.nativas} nativas${s.exoticas?' + '+s.exoticas+' exóticas':''}`}}),{fmt:v=>nf(v)})}</div>`).join('');
+  let rv='';
+  if(all||S.uc==='RVSSP') rv=rvssp();
+  let ph='';
+  ['PNMSH','PNMO','RBLJL'].forEach(u=>{ if(all||S.uc===u) ph+=ucMensal(u)+(u==='PNMSH'?pnmshFauna():'') });
+  const nom=D.fauna.species.filter(r=>S.uc==='all'||r.uc===S.uc).length;
+  return `<div class="kpis">
+    ${kpi('Espécies nativas',nf(T.nat),all?'soma das 4 UCs':UC[S.uc].short)}
+    ${kpi('Exóticas',nf(T.exo),'registros de espécies exóticas')}
+    ${kpi('Aves',nf(sum(F.summary.filter(s=>s.group==='Aves'&&(all||s.uc===S.uc)).map(s=>s.nativas+s.exoticas))),'espécies')}
+    ${kpi('Lista nominal',nf(nom),'registros com espécie identificada','Espécies com nome, família e UC no banco abaixo. Os totais por grupo vêm dos relatórios e são maiores.')}
+  </div>
+  <div class="sec"><h2>Riqueza por grupo</h2><span>Totais dos relatórios por unidade. RVS São Pedro: acumulado de out/25 a mar/26.</span></div>
+  <div class="grid g2">${panels}</div>
+  ${rv}${ph}
+  <div class="sec"><h2>Banco de espécies de fauna</h2><span>Lista nominal disponível até agora</span></div>
+  <div class="card">
+    <div class="toolbar">${chips([['all','Todos os grupos'],...GROUPS.map(g=>[g,g])],S.sp.group,'spgroup')}</div>
+    <div class="toolbar">${chips([['all','Todas'],['Ameaçada','Ameaçadas'],['Endêmica da Mata Atlântica','Endêmicas'],['Exótica','Exóticas'],['Interesse médico','Interesse médico']],S.sp.flag,'spflag')}<input type="search" id="spq" data-in="spq" placeholder="Buscar espécie, nome popular ou família" value="${esc(S.sp.q)}"></div>
+    <div id="sptab"></div>
+  </div>`;
+}
+function rvssp(){
+  const F=D.fauna,B=F.species.filter(r=>r.uc==='RVSSP'&&r.group==='Aves');
+  const m=F.months;
+  const res=m.map((_,i)=>B.filter(b=>b.resid==='R'&&b.m[i]==='1').length), mig=m.map((_,i)=>B.filter(b=>b.resid==='M'&&b.m[i]==='1').length);
+  const fam={};B.forEach(b=>fam[b.family]=(fam[b.family]||0)+1);
+  const fa=Object.entries(fam).sort((a,b)=>b[1]-a[1]).slice(0,12);
+  const ab={};B.forEach(b=>ab[b.abund]=(ab[b.abund]||0)+1);
+  const order=['Rara','Raro','Incomum','Pouco Comum','Comum','Muito Comum'];
+  const abItems=['Rara','Incomum','Pouco Comum','Comum','Muito Comum'].map(k=>({label:k,value:(ab[k]||0)+(k==='Rara'?(ab['Raro']||0):0),color:col('RVSSP')}));
+  const nres=B.filter(b=>b.resid==='R').length;
+  const am=F.rvssp.amph_transects;
+  const heat=(()=>{const max=12;return `<table class="heat"><thead><tr><th>Espécie</th>${m.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${am.map(a=>`<tr><td>${sci(a.sp)}</td>${a.n.map(v=>`<td style="background:${v?`color-mix(in srgb,var(--c-RVSSP) ${Math.max(14,v/max*85)}%,var(--surface))`:'transparent'}" class="num">${v||''}</td>`).join('')}</tr>`).join('')}<tr><td><b>Total de indivíduos</b></td>${m.map((_,i)=>`<td class="num"><b>${sum(am.map(a=>a.n[i]))}</b></td>`).join('')}</tr></tbody></table>`})();
+  const nonB=F.species.filter(r=>r.uc==='RVSSP'&&r.group!=='Aves'&&r.group!=='Anfíbios');
+  const endem=B.filter(b=>b.flags.includes('Endêmica da Mata Atlântica'));
+  return `<div class="sec"><h2>${ucDot('RVSSP')} RVS São Pedro: monitoramento mensal</h2><span>Out/2025 a mar/2026</span></div>
+  <div class="grid g2">
+    <div class="card"><h3>Riqueza de aves por mês</h3><p class="sub">Espécies registradas no mês (residentes e migratórias)</p>${columns(m,[{name:'Residentes',color:'var(--c-RVSSP)',values:res},{name:'Migratórias',color:'color-mix(in srgb,var(--c-RVSSP) 40%,var(--surface))',values:mig}],{totals:true,step:20})}
+      <p class="note">Total acumulado: <b>${B.length} espécies</b> (${nres} residentes, ${B.length-nres} migratórias). Em março, as transecções registraram 48 espécies; <em>Myiothlypis leucoblephara</em> foi a mais abundante (10 indivíduos, 6,76%).</p></div>
+    <div class="card"><h3>Famílias de aves com mais espécies</h3><p class="sub">12 maiores de ${Object.keys(fam).length} famílias</p>${hbars(fa.map(([k,v])=>({label:k,value:v,color:col('RVSSP')})))}</div>
+    <div class="card"><h3>Facilidade de observação</h3><p class="sub">Classificação do relatório para as ${B.length} espécies de aves</p>${hbars(abItems)}</div>
+    <div class="card"><h3>Anfíbios nas transecções</h3><p class="sub">Indivíduos por espécie e mês</p><div class="tw" style="max-height:none">${heat}</div>
+      <p class="note">A rã-touro (<em>Lithobates catesbeianus</em>, exótica invasora) foi a única espécie registrada de out/25 a fev/26 e <b>não apareceu em março</b>, primeiro mês sem registro.</p></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>Répteis e mamíferos</h3><p class="sub">Meses com registro</p><div class="tw" style="max-height:none"><table><thead><tr><th>Espécie</th><th>Grupo</th><th>Meses</th><th>Método</th></tr></thead><tbody>${[...F.species.filter(r=>r.uc==='RVSSP'&&r.group==='Répteis'),...nonB.filter(r=>r.group==='Mamíferos')].map(r=>`<tr><td>${sci(r.sci)}<br><small style="color:var(--muted)">${esc(r.common)}</small></td><td>${r.group}</td><td>${mdots(r.m,m)}</td><td>${esc(r.method)}</td></tr>`).join('')}</tbody></table></div></div>
+  <div class="card" style="margin-top:14px"><h3>Aves endêmicas da Mata Atlântica</h3><p class="sub">${endem.length} espécies listadas no Quadro 8 do relatório</p>${endem.map(b=>`<span class="badge end" data-tip="${esc(b.common)}">${esc(b.sci)}</span>`).join(' ')}</div>`;
+}
+function ucMensal(uc){
+  const F=D.fauna,M=F.months_by_uc[uc],B=F.species.filter(r=>r.uc===uc&&r.group==='Aves');
+  const nat=B.filter(b=>b.origin!=='Exótica'), exo=B.filter(b=>b.origin==='Exótica');
+  const per=M.map((_,i)=>nat.filter(b=>b.m[i]==='1').length);
+  const fam={};B.forEach(b=>fam[b.family]=(fam[b.family]||0)+1);
+  const fa=Object.entries(fam).sort((a,b)=>b[1]-a[1]).slice(0,12);
+  const oth=F.species.filter(r=>r.uc===uc&&r.group!=='Aves').sort((a,b)=>a.group.localeCompare(b.group)||a.sci.localeCompare(b.sci));
+  const top=nat.map(b=>({b,n:[...b.m].filter(x=>x==='1').length})).sort((a,b)=>b.n-a.n).slice(0,10);
+  return `<div class="sec"><h2>${ucDot(uc)} ${UC[uc].short}: monitoramento mensal</h2><span>${M[0]} a ${M[M.length-1]} · ${M.length} meses</span></div>
+  <div class="grid g2">
+    <div class="card"><h3>Riqueza de aves por mês</h3><p class="sub">Espécies nativas registradas no mês</p>${columns(M,[{name:'Aves nativas',color:'var(--c-${uc})',values:per}],{totals:true,step:20,short:m=>m.slice(0,3),h:180})}
+      <p class="note">Acumulado de <b>${nat.length} espécies nativas</b> ${exo.length?` e ${exo.length} exóticas (${exo.map(b=>b.common).join(', ')})`:' (nenhuma exótica registrada)'}.</p></div>
+    <div class="card"><h3>Famílias de aves com mais espécies</h3><p class="sub">12 maiores de ${Object.keys(fam).length} famílias</p>${hbars(fa.map(([k,v])=>({label:k,value:v,color:col(uc)})))}</div>
+    <div class="card"><h3>Aves mais constantes</h3><p class="sub">Meses com registro, de ${M.length}</p>${hbars(top.map(t=>({html:sci(t.b.sci),label:t.b.sci,value:t.n,color:col(uc)})),{max:M.length})}</div>
+    <div class="card"><h3>Anfíbios, répteis e mamíferos</h3><p class="sub">Meses com registro</p><div class="tw" style="max-height:330px"><table><thead><tr><th>Espécie</th><th>Meses</th></tr></thead><tbody>${oth.map(r=>`<tr><td>${sci(r.sci)}<br><small style="color:var(--muted)">${esc(r.common)}${r.common?' · ':''}${r.group}</small></td><td>${r.m&&r.m.includes('1')?mdots(r.m,M):'<small style="color:var(--muted)">sem mês informado</small>'}<br><small style="color:var(--muted)">${esc(r.method)}</small></td></tr>`).join('')}</tbody></table></div></div>
+  </div>`;
+}
+function pnmshFauna(){
+  const r=D.fauna.pnmsh.rarefaction, n=r.sEst.length;
+  const W=520,H=250,L=38,Rr=12,T=14,Bm=30; const ymax=180;
+  const X=i=>L+(i)/(n-1)*(W-L-Rr), Y=v=>T+(1-v/ymax)*(H-T-Bm);
+  const line=a=>a.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+','+Y(v).toFixed(1)).join('');
+  const band='M'+r.hi.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join('L')+'L'+r.lo.map((v,i)=>[X(n-1-i).toFixed(1),Y(r.lo[n-1-i]).toFixed(1)].join(',')).join('L')+'Z';
+  const grid=[0,50,100,150].map(v=>`<line x1="${L}" x2="${W-Rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-dasharray="3 3"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" style="font:10px var(--mono);fill:var(--muted)">${v}</text>`).join('');
+  const xt=[1,6,12,18,24].map(k=>`<text x="${X(k-1)}" y="${H-12}" text-anchor="middle" style="font:10px var(--mono);fill:var(--muted)">${k}</text>`).join('');
+  const hov=r.sEst.map((v,i)=>`<rect x="${X(i)-8}" y="${T}" width="16" height="${H-T-Bm}" fill="transparent" data-tip="Amostra ${i+1}: observada ${v} · Jackknife 1 ${r.jack1[i]} · IC95% ${r.lo[i]}–${r.hi[i]}"/>`).join('');
+  const fam=D.fauna.pnmsh.families;
+  return `<div class="sec"><h2>${ucDot('PNMSH')} PNM Saint'Hilaire: suficiência amostral das aves</h2><span>Curva de acumulação e famílias</span></div>
+  <div class="grid g2">
+    <div class="card"><h3>Curva de acumulação de espécies de aves</h3><p class="sub">Riqueza observada, intervalo de confiança de 95% e estimador Jackknife 1, por amostra</p>
+      <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Curva de acumulação de espécies">${grid}${xt}<path d="${band}" fill="var(--c-PNMSH)" fill-opacity=".16"/><path d="${line(r.jack1)}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="5 4"/><path d="${line(r.sEst)}" fill="none" stroke="var(--c-PNMSH)" stroke-width="2.4"/><circle cx="${X(n-1)}" cy="${Y(r.sEst[n-1])}" r="4" fill="var(--c-PNMSH)" stroke="var(--surface)" stroke-width="2"/><text x="${X(n-1)-6}" y="${Y(r.sEst[n-1])+18}" text-anchor="end" style="font:600 11px var(--font);fill:var(--ink)">${r.sEst[n-1]} spp.</text><text x="${X(n-1)-6}" y="${Y(r.jack1[n-1])-8}" text-anchor="end" style="font:600 11px var(--font);fill:var(--muted)">Jackknife ${r.jack1[n-1]}</text><text x="${(L+W)/2}" y="${H-1}" text-anchor="middle" style="font:11px var(--font);fill:var(--muted)">Amostras</text>${hov}</svg>
+      <div class="legend"><span><i style="background:var(--c-PNMSH)"></i>Observada</span><span><i style="background:var(--muted)"></i>Jackknife 1</span><span><i style="background:var(--c-PNMSH);opacity:.3"></i>IC 95%</span></div>
+      <p class="note">A curva ainda sobe: 139 espécies observadas contra estimativa de ${r.jack1[n-1]} (relatório cita riqueza máxima de 162).</p></div>
+    <div class="card"><h3>Aves por família</h3><p class="sub">15 famílias mais ricas de ${fam.length}</p>${hbars(fam.slice(0,15).map(f=>({label:f.family,value:f.count,color:col('PNMSH')})))}</div>
+  </div>`;
+}
+function speciesTable(){
+  const el=$('#sptab'); if(!el)return;
+  const q=S.sp.q.toLowerCase();
+  const rows=D.fauna.species.filter(r=>(S.uc==='all'||r.uc===S.uc)&&(S.sp.group==='all'||r.group===S.sp.group)
+    &&(S.sp.flag==='all'||(S.sp.flag==='Exótica'?r.origin==='Exótica':r.flags.includes(S.sp.flag)))
+    &&(!q||(r.sci+' '+r.common+' '+r.family).toLowerCase().includes(q)));
+  el.innerHTML=`<p class="note" style="margin:0 0 8px">${nf(rows.length)} registros</p><div class="tw"><table><thead><tr><th>Espécie</th><th>Grupo</th><th>UC</th><th>Condição</th><th>Registro</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${sci(r.sci)}<br><small style="color:var(--muted)">${esc(r.common)}${r.common&&r.family?' · ':''}${esc(r.family)}</small></td><td>${r.group}</td><td>${ucTag(r.uc)}</td><td>${r.origin==='Exótica'?'<span class="badge exo">Exótica</span>':''}${r.flags.filter(f=>f!=='Exótica invasora'||r.origin!=='Exótica').map(f=>`<span class="badge ${f==='Ameaçada'?'thr':f.startsWith('Endêm')?'end':f.startsWith('Exót')?'exo':'med'}">${esc(f)}</span>`).join('')}${r.abund?`<span class="badge">${esc(r.abund)}</span>`:''}</td><td>${r.m?mdots(r.m,D.fauna.months_by_uc[r.uc])+'<br>':''}<small style="color:var(--muted)">${esc(r.method||r.notes||'').slice(0,110)}</small></td></tr>`).join('')||'<tr><td colspan="5" style="color:var(--muted)">Nenhum registro com esses filtros.</td></tr>'}</tbody></table></div>`;
+}
+
+/* ---------- 3b. LISTA FLORÍSTICA ---------- */
+const FL_UCS=['PNMSH','PNMO','RBLJL','RVSSP'];
+function listaBase(){return D.fl_lista.filter(r=>S.uc==='all'||r.u.includes(S.uc))}
+function listaMatch(r){
+  const q=S.fl.q.trim().toLowerCase(),c=S.fl.cat;
+  return (c==='all'||(c==='Nativa'&&r.o==='Nativa')||(c==='Exótica'&&r.o==='Exótica')||(c==='Ameaçada'&&(r.rs||r.br))||(c==='Confirmar'&&(r.c||r.nd)))
+   &&(S.fl.hab==='all'||r.h===S.fl.hab)&&(!q||(r.s+' '+r.f).toLowerCase().includes(q));
+}
+function vLista(){
+  const B=listaBase(),all=S.uc==='all';
+  const fam=new Set(B.map(r=>r.f)).size, nat=B.filter(r=>r.o==='Nativa').length, exo=B.length-nat, thr=B.filter(r=>r.rs||r.br).length;
+  const habs=[...new Set(D.fl_lista.map(r=>r.h))].sort((a,b)=>a.localeCompare(b));
+  return `<div class="kpis">
+    ${kpi('Espécies',nf(B.length),all?'únicas nas quatro UCs':UC[S.uc].short)}
+    ${kpi('Nativas',nf(nat),'origem no RS')}
+    ${kpi('Exóticas',nf(exo),'origem no RS')}
+    ${kpi('Com categoria de ameaça',nf(thr),'RS ou BR (inclui DD e NT)')}
+    ${kpi('Famílias',nf(fam),'botânicas')}
+  </div>
+  <div class="card"><div class="toolbar">${chips([['all','Todas'],['Nativa','Nativas'],['Exótica','Exóticas'],['Ameaçada','Ameaçadas'],['Confirmar','Origem ou status a confirmar']],S.fl.cat,'flcat')}
+    <select id="flhab" data-in="flhab" aria-label="Hábito"><option value="all">Todos os hábitos</option>${habs.map(h=>`<option ${S.fl.hab===h?'selected':''}>${esc(h)}</option>`).join('')}</select>
+    <input type="search" id="flq" data-in="flq" placeholder="Buscar espécie ou família" value="${esc(S.fl.q)}"></div>
+    <div id="fltab"></div>
+    <p class="note">Fonte: planilha florística das UCs (nomes revisados). A coluna de cada UC indica presença. Hábito: primeira informação encontrada nas abas por UC. Categorias: Decreto Estadual 52.109/2014 (RS) e lista nacional (BR); DD = dados insuficientes, NT = quase ameaçada.</p></div>`;
+}
+function listaTable(){
+  const el=$('#fltab'); if(!el)return;
+  const rows=listaBase().filter(listaMatch), show=rows.slice(0,S.fl.n);
+  const cat=(r)=>{const b=[];if(r.rs)b.push(`<span class="badge thr" data-tip="Categoria no RS">RS ${r.rs}</span>`);if(r.br)b.push(`<span class="badge thr" data-tip="Categoria no Brasil">BR ${r.br}</span>`);if(r.nd)b.push(`<span class="badge" data-tip="Informação da planilha">${esc(r.nd)}</span>`);return b.join('')||'<span style="color:var(--muted)">—</span>'};
+  const cols=FL_UCS.filter(u=>S.uc==='all'||u===S.uc);
+  el.innerHTML=`<p class="note" style="margin:0 0 8px">${nf(rows.length)} espécies${rows.length>show.length?`, mostrando ${nf(show.length)}`:''}</p><div class="tw" style="max-height:640px"><table><thead><tr><th>Espécie</th><th>Família</th><th>Hábito</th><th>Origem</th><th>Ameaça</th>${cols.map(u=>`<th style="text-align:center">${u}</th>`).join('')}</tr></thead><tbody>${show.map(r=>{const nm=r.s.replace(/\s[A-Z(].*$/,''),au=r.s.slice(nm.length).trim();return `<tr><td>${sci(nm)}${au?`<br><small style="color:var(--muted)">${esc(au)}</small>`:''}</td><td>${esc(r.f)}</td><td>${esc(r.h)}</td><td>${r.o==='Exótica'?'<span class="badge exo">Exótica</span>':'Nativa'}${r.c?' <span class="badge" data-tip="A origem no RS está marcada como a confirmar nas abas por UC">a confirmar</span>':''}</td><td>${cat(r)}</td>${cols.map(u=>`<td style="text-align:center">${r.u.includes(u)?`<span class="dot" style="background:${col(u)}" data-tip="${esc(UC[u].short)}"></span>`:''}</td>`).join('')}</tr>`}).join('')}</tbody></table></div>${rows.length>show.length?`<p style="text-align:center;margin:12px 0 0"><button class="chip" data-act="flmore">Mostrar mais ${Math.min(250,rows.length-show.length)}</button></p>`:''}`;
+}
+
+/* ---------- 3. FLORA ---------- */
+function pnmoFlora(){
+  const C=D.flora.pnmo_campo,O=D.flora.ocorrencias.filter(o=>o.uc==='PNMO');
+  const mx=C.items[0].ivi,ident=C.items.filter(t=>!/não identificada/.test(t.sp)).length;
+  return `<div class="sec"><h2>${ucDot('PNMO')} PN Morro do Osso: parcelas campestres (nov/2026)</h2><span>${C.plots} parcelas · ${C.taxa} táxons · CA total ${C.ca_total}</span></div>
+  <div class="grid g2">
+    <div class="card"><h3>Táxons de maior IVI</h3><p class="sub">12 maiores de ${C.taxa} componentes</p>${hbars(C.items.slice(0,12).map(t=>({html:sci(t.sp),label:t.sp,value:t.ivi,color:col('PNMO'),tip:`${t.sp}: IVI ${nf(t.ivi,2)} · frequência ${t.fa}% · cobertura ${t.ca} (${nf(t.cr,2)}%)`})),{max:mx,fmt:v=>nf(v,2)})}
+      <p class="note">${ident} táxons identificados e ${C.taxa-ident} componentes não identificados (uma Poaceae e uma Asteraceae). As quatro gramíneas e subarbustos do topo (<em>Aristida spegazzinii</em>, <em>Axonopus suffultus</em>, <em>Danthonia cirrata</em>, <em>Andropogon lateralis</em>) somam ${nf(C.items.slice(0,4).reduce((a,t)=>a+t.cr,0),1)}% da cobertura.</p></div>
+    <div class="card"><h3>Todos os componentes</h3><p class="sub">Em ordem decrescente de IVI</p><div class="tw" style="max-height:360px"><table><thead><tr><th>Espécie</th><th>FA %</th><th>CA</th><th>CR %</th><th>IVI %</th></tr></thead><tbody>${C.items.map(t=>`<tr><td>${/não identificada/.test(t.sp)?esc(t.sp):sci(t.sp)}</td><td>${t.fa}</td><td>${t.ca}</td><td>${nf(t.cr,2)}</td><td>${nf(t.ivi,2)}</td></tr>`).join('')}</tbody></table></div>
+      <p class="note">${esc(C.nota)} Esta é uma amostragem diferente do levantamento de jan/2026 (10 parcelas), por isso não foi misturada a ele.</p></div>
+    ${O.map(o=>`<div class="card" style="grid-column:1/-1"><h3>Nova ocorrência: ${sci(o.sci.replace(/\s[A-Z(].*$/,''))} (${esc(o.pop)})</h3><p class="sub">${esc(o.family)} · ${esc(o.tipo)} · ${o.date.split('-').reverse().join('/')}</p>
+      <div style="display:flex;gap:18px;flex-wrap:wrap;margin:6px 0 10px"><span><b style="font:600 22px var(--font)">${o.rs}</b> <small style="color:var(--muted)">Em Perigo no RS, critério ${esc(o.crit)}</small></span><span><small style="color:var(--muted)">${esc(o.lei)}</small></span></div>
+      <p style="margin:0;max-width:78ch">${esc(o.txt)}</p></div>`).join('')}
+  </div>`;
+}
+function floraComp(Fl,all){
+  const R=Fl.richness.filter(r=>all||r.uc===S.uc), cp=Fl.compartilhamento, order=['Herbácea','Subarbusto','Arbusto','Árvore','Trepadeira','Epífita','Palmeira','Outro','Não informado'];
+  const hab={};R.forEach(r=>Object.entries(r.habitos).forEach(([k,v])=>hab[k]=(hab[k]||0)+v));
+  const fam={};R.forEach(r=>r.top_familias.forEach(([k,v])=>fam[k]=(fam[k]||0)+v));
+  const famL=Object.entries(fam).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  const ucs=['PNMSH','PNMO','RBLJL','RVSSP'];
+  const exo=Fl.exoticas.filter(e=>all||e.ucs.includes(S.uc));
+  const ncol=[['1','Só em 1 UC'],['2','Em 2 UCs'],['3','Em 3 UCs'],['4','Nas 4 UCs']];
+  const mx=Math.max(...ucs.flatMap(a=>ucs.filter(b=>b!==a).map(b=>cp.pares[a][b])));
+  const mat=`<table class="heat"><thead><tr><th></th>${ucs.map(u=>`<th>${({PNMSH:"Saint'Hilaire",PNMO:'Morro do Osso',RBLJL:'Lami',RVSSP:'São Pedro'})[u]}</th>`).join('')}</tr></thead><tbody>${ucs.map(a=>`<tr><td>${ucDot(a)} ${UC[a].short}</td>${ucs.map(b=>{const v=cp.pares[a][b];return `<td ${a!==b?`style="background:color-mix(in srgb,var(--seq) ${Math.round(8+v/mx*55)}%,var(--surface))"`:'style="color:var(--muted)"'} data-tip="${a===b?UC[a].short+': '+v+' espécies':UC[a].short+' e '+UC[b].short+': '+v+' espécies em comum'}">${v}</td>`}).join('')}</tr>`).join('')}</tbody></table>`;
+  return `<div class="sec"><h2>Composição florística</h2><span>${all?'4 unidades':UC[S.uc].short} · lista florística revisada</span></div>
+  <div class="grid g2">
+    <div class="card"><h3>Nativas e exóticas por UC</h3><p class="sub">Origem em relação ao RS</p>${columns(Fl.richness.map(r=>({PNMSH:"Saint'Hilaire",PNMO:'Morro do Osso',RBLJL:'Lami',RVSSP:'São Pedro'})[r.uc]),[{name:'Nativas',color:'var(--seq)',values:Fl.richness.map(r=>r.nativas)},{name:'Exóticas',color:'var(--warn,#c9892b)',values:Fl.richness.map(r=>r.exoticas)}],{totals:true,step:200,h:180})}
+      <p class="note">${Fl.richness.map(r=>`${UC[r.uc].short}: ${(r.exoticas/r.total*100).toFixed(1).replace('.',',')}% exóticas`).join(' · ')}.</p></div>
+    <div class="card"><h3>Hábito das espécies</h3><p class="sub">${all?'Soma das quatro UCs (espécies repetidas contam em cada UC)':UC[S.uc].short}</p>${hbars(order.filter(k=>hab[k]).map(k=>({label:k,value:hab[k],color:'var(--seq)',dim:k==='Não informado'})))}</div>
+    <div class="card"><h3>Famílias mais ricas</h3><p class="sub">10 maiores ${all?'(soma por UC)':'da UC'}</p>${hbars(famL.map(([k,v])=>({label:k,value:v,color:all?'var(--seq)':col(S.uc)})))}</div>
+    <div class="card"><h3>Espécies compartilhadas entre UCs</h3><p class="sub">${nf(Fl.consolidado.total)} espécies únicas; quantas ocorrem em 1, 2, 3 ou 4 UCs</p>${hbars(ncol.map(([k,l])=>({label:l,value:cp.n_ucs[k],color:'var(--seq)'})))}
+      <div style="height:12px"></div><div class="tw" style="max-height:none">${mat}</div>
+      <p class="note">Espécies exclusivas: ${Fl.richness.map(r=>`${UC[r.uc].short} ${r.exclusivas}`).join(' · ')}.</p></div>
+    <div class="card" style="grid-column:1/-1"><h3>Flora exótica</h3><p class="sub">${exo.length} espécies${all?' na lista consolidada':' em '+UC[S.uc].short}</p><div class="tw" style="max-height:300px"><table><thead><tr><th>Espécie</th><th>Família</th><th>UCs</th></tr></thead><tbody>${exo.map(e=>`<tr><td>${sci(e.sci.replace(/\s[A-Z(].*$/,''))}</td><td>${esc(e.family)}</td><td>${e.ucs.map(ucDot).join(' ')}</td></tr>`).join('')}</tbody></table></div></div>
+  </div>`;
+}
+function vFlora(){
+  const Fl=D.flora,all=S.uc==='all',c=Fl.consolidado;
+  const ucsInOrder=[...Fl.richness];
+  const thr=Fl.threatened.filter(t=>all||t.ucs.includes(S.uc));
+  const lstCount=uc=>Fl.threatened.filter(t=>t.ucs.includes(uc)).length;
+  const phyUC=['PNMSH','PNMO','RBLJL','RVSSP'];
+  const pk=(all?S.phy:S.uc); const ph=Fl.phyto[pk];
+  const maxIvi=Math.max(...ph.top.map(t=>t.ivi));
+  const cat={};thr.forEach(t=>cat[t.rs]=(cat[t.rs]||0)+1);
+  const P=Fl.pnmsh_plots;
+  // dendrograma
+  const dend=(()=>{const W=420,H=170,L=136,R=30,x=d=>L+d/0.6*(W-L-R);const y={RBLJL:24,PNMO:62,PNMSH:112,RVSSP:146};
+    const yA=(y.PNMSH+y.RVSSP)/2,yB=(y.PNMO+yA)/2,yC=(y.RBLJL+yB)/2;
+    const ln=(x1,y1,x2,y2)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--ink)" stroke-width="1.6"/>`;
+    const lab=k=>`<text x="${L-8}" y="${y[k]+4}" text-anchor="end" style="font:12px var(--font);fill:var(--ink)">${UC[k].short}</text><circle cx="${L-3}" cy="${y[k]}" r="4" fill="var(--c-${k})"/>`;
+    const ticks=[0,.2,.4,.6].map(v=>`<text x="${x(v)}" y="${H-2}" text-anchor="middle" style="font:10px var(--mono);fill:var(--muted)">${String(v).replace('.',',')}</text><line x1="${x(v)}" x2="${x(v)}" y1="8" y2="${H-16}" stroke="var(--line)" stroke-dasharray="2 3"/>`).join('');
+    return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Dendrograma de dissimilaridade de Bray-Curtis">${ticks}${['RBLJL','PNMO','PNMSH','RVSSP'].map(lab).join('')}
+      ${ln(L,y.PNMSH,x(.29),y.PNMSH)}${ln(L,y.RVSSP,x(.29),y.RVSSP)}${ln(x(.29),y.PNMSH,x(.29),y.RVSSP)}
+      ${ln(L,y.PNMO,x(.415),y.PNMO)}${ln(x(.29),yA,x(.415),yA)}${ln(x(.415),y.PNMO,x(.415),yA)}
+      ${ln(L,y.RBLJL,x(.528),y.RBLJL)}${ln(x(.415),yB,x(.528),yB)}${ln(x(.528),y.RBLJL,x(.528),yB)}
+      <rect x="${x(.29)-1}" y="${yA-10}" width="2" height="0"/><text x="${x(.29)+4}" y="${yA-4}" style="font:600 10px var(--mono);fill:var(--ink)">0,290</text><text x="${x(.415)+4}" y="${yB-4}" style="font:600 10px var(--mono);fill:var(--ink)">0,415</text><text x="${x(.528)+4}" y="${yC+4}" style="font:600 10px var(--mono);fill:var(--ink)">0,528</text></svg>`})();
+  // matriz parcela x taxon
+  const taxa=P.items.slice().sort((a,b)=>b.fa-a.fa||b.ca-a.ca).slice(0,24);
+  const hm=`<table class="heat"><thead><tr><th>Táxon</th>${[1,2,3,4,5,6,7,8,9,10].map(p=>`<th>P${p}</th>`).join('')}</tr></thead><tbody>${taxa.map(t=>{const cov={};return `<tr><td>${sci(t.sp)}</td>${[1,2,3,4,5,6,7,8,9,10].map(p=>{const present=t.plots.includes(p);return `<td ${present?`style="background:color-mix(in srgb,var(--seq) ${12+(t.cl?t.cl[p]:0)}%,var(--surface))"`:''}>${present?'●':''}</td>`}).join('')}</tr>`}).join('')}</tbody></table>`;
+  return `<div class="kpis">
+    ${kpi('Espécies (consolidado)',nf(c.total),`${nf(c.nativas)} nativas · ${c.ameacadas} ameaçadas · ${c.exoticas} exóticas`,`Espécies únicas entre as quatro UCs, em ${c.familias} famílias, conforme a lista florística revisada`)}
+    ${kpi('Maior riqueza',nf(Math.max(...Fl.richness.map(r=>r.total))),UC[Fl.richness.slice().sort((a,b)=>b.total-a.total)[0].uc].short)}
+    ${kpi('Maior diversidade (H\')','4,13','RVS São Pedro, campo (jan/2026)')}
+    ${kpi('Ameaçadas na lista',nf(thr.length),all?'espécies com categoria RS/BR':UC[S.uc].short)}
+  </div>
+  <div class="grid g2">
+    <div class="card"><h3>Riqueza florística e espécies ameaçadas</h3><p class="sub">Espécies na lista florística por UC (podem se repetir entre UCs)</p>
+      ${hbars(ucsInOrder.map(r=>({label:UC[r.uc].short,value:r.total,color:col(r.uc),dim:dim(r.uc),tip:`${UC[r.uc].short}: ${r.total} espécies (${r.nativas} nativas, ${r.exoticas} exóticas)`})))}
+      <div style="height:14px"></div><p class="sub" style="margin-bottom:8px">Ameaçadas por UC (resumo da planilha; entre parênteses, contagem da lista nominal)</p>
+      ${hbars(ucsInOrder.map(r=>({label:UC[r.uc].short,value:r.ameacadas,color:col(r.uc),dim:dim(r.uc),suffix:` <small style="color:var(--muted)">(${lstCount(r.uc)})</small>`})))}</div>
+    <div class="card"><h3>Similaridade florística</h3><p class="sub">Dendrograma de dissimilaridade de Bray-Curtis (0 = idêntica)</p>${dend}
+      <p class="note">PNM Saint'Hilaire e RVS São Pedro são as mais parecidas (similaridade 0,71). A REBIO do Lami é a mais distinta.</p></div>
+    <div class="card"><h3>Fitossociologia campestre</h3><p class="sub">Levantamento de jan/2026, 10 parcelas por UC</p>
+      <div class="toolbar">${all?chips(phyUC.map(u=>[u,UC[u].short]),pk,'phy'):''}</div>
+      <div style="display:flex;gap:18px;flex-wrap:wrap;margin-bottom:10px"><span><b style="font:600 22px var(--font)">${ph.spp}</b> <small style="color:var(--muted)">espécies</small></span><span><b style="font:600 22px var(--font)">${String(ph.shannon).replace('.',',')}</b> <small style="color:var(--muted)">índice de Shannon</small></span></div>
+      ${hbars(ph.top.map(t=>({html:sci(t.sp),label:t.sp,value:t.ivi,color:col(pk),tip:`${t.sp}: IVI ${t.ivi} · frequência ${t.fa}% · cobertura ${t.ca}`})),{max:maxIvi,fmt:v=>nf(v,2)})}
+      <p class="note">IVI = média entre frequência relativa e cobertura relativa. Apenas as espécies de maior IVI estão disponíveis${pk==='RBLJL'?'; "Solo exposto" entra na lista como no relatório':''}.</p></div>
+    <div class="card"><h3>Shannon por UC</h3><p class="sub">Diversidade da vegetação campestre (jan/2026)</p>${hbars(phyUC.map(u=>({label:UC[u].short,value:Fl.phyto[u].shannon,color:col(u),dim:dim(u),tip:`${Fl.phyto[u].spp} espécies em ${Fl.phyto[u].plots} parcelas`})),{fmt:v=>nf(v,2),max:4.5})}
+      <div class="sec" style="margin:18px 0 6px"><h3>Pressões registradas</h3></div><ul class="tight">${Fl.pressoes.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>
+      <p class="note">Parcelas florestais: ${Object.entries(Fl.florestal).map(([k,v])=>`${UC[k].short} ${v}`).join(' · ')}.</p></div>
+  </div>
+${(all||S.uc==='PNMO')?pnmoFlora():''}
+    <div class="sec"><h2>${ucDot('PNMSH')} PNM Saint'Hilaire: parcelas em área de controle de exóticas</h2><span>10 parcelas · ${P.n_taxa} táxons · ${P.entries} registros</span></div>
+  <div class="grid g2">
+    <div class="card"><h3>Cobertura por parcela</h3><p class="sub">Classe de cobertura (0–4) de <em>Urochloa decumbens</em> e de solo exposto</p>
+      ${columns(P.ground.map(g=>'P'+g.plot),[{name:'Urochloa decumbens (exótica)',color:'var(--c-PNMSH)',values:P.ground.map(g=>g.urochloa||0)},{name:'Solo exposto',color:'color-mix(in srgb,var(--c-PNMSH) 35%,var(--surface))',values:P.ground.map(g=>g.solo)}],{step:2,h:170})}
+      <p class="note">As parcelas 1 a 5 têm braquiária com cobertura 3–4. Nas parcelas 6 a 10 ela não aparece e passam a dominar <em>Alternanthera lanata</em> e <em>Andropogon</em>. Solo exposto é maior nas parcelas 6–8.</p></div>
+    <div class="card"><h3>Táxons de maior IVI</h3><p class="sub">Frequência e cobertura nas 10 parcelas</p>${hbars(P.items.slice(0,12).map(t=>({html:sci(t.sp),label:t.sp,value:t.ivi,color:col('PNMSH'),tip:`${t.sp}: IVI ${t.ivi} · presente em ${t.plots.length} parcelas · cobertura ${t.ca}`})),{fmt:v=>nf(v,2)})}</div>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>Presença por parcela</h3><p class="sub">24 táxons mais frequentes de ${P.n_taxa}</p><div class="tw">${hm}</div><p class="note">Data do levantamento e conversão das classes de cobertura ainda não informadas; por isso o índice de Shannon deste levantamento não foi calculado.</p></div>
+${floraComp(Fl,all)}
+    <div class="sec"><h2>Flora ameaçada</h2><span>${thr.length} espécies${all?'':' em '+UC[S.uc].short}</span></div>
+  <div class="grid g2"><div class="card"><h3>Por categoria no RS</h3><p class="sub">CR em perigo crítico · EN em perigo · VU vulnerável · NT quase ameaçada</p>${hbars(['CR','EN','VU','NT'].map(k=>({label:{CR:'CR · Criticamente em perigo',EN:'EN · Em perigo',VU:'VU · Vulnerável',NT:'NT · Quase ameaçada'}[k],value:cat[k]||0,color:'var(--accent)'})))}</div>
+  <div class="card"><h3>Lista nominal</h3><div class="tw" style="max-height:330px"><table><thead><tr><th>Espécie</th><th>RS</th><th>BR</th><th>UCs</th></tr></thead><tbody>${thr.map(t=>`<tr><td>${sci(t.sci.replace(/\s[A-Z(].*$/,''))}<br><small style="color:var(--muted)">${esc(t.family)}</small></td><td><span class="badge thr">${t.rs}</span></td><td>${t.br||'—'}</td><td>${t.ucs.map(ucDot).join(' ')}</td></tr>`).join('')}</tbody></table></div></div></div>`;
+}
+
+/* ---------- 4. ESPÉCIES DE INTERESSE ---------- */
+function interesseRows(){
+  const R=[]; const add=(tipo,grupo,sciN,common,ucsL,det)=>R.push({tipo,grupo,sci:sciN,common,ucs:ucsL,det});
+  D.flora.threatened.forEach(t=>add('Ameaçada','Flora',t.sci.replace(/\s[A-Z(].*$/,''),'',t.ucs,`RS: ${t.rs}${t.br?' · BR: '+t.br:''}`));
+  const byKey={};
+  D.fauna.species.forEach(r=>{
+    const push=(tipo,det)=>{const k=tipo+'|'+r.sci;const o=byKey[k]||(byKey[k]={tipo,grupo:r.group,sci:r.sci,common:r.common,ucs:[],det:det});if(!o.ucs.includes(r.uc))o.ucs.push(r.uc);if(!o.common)o.common=r.common};
+    if(r.flags.includes('Ameaçada'))push('Ameaçada','Fauna regionalmente ameaçada');
+    if(r.flags.includes('Endêmica da Mata Atlântica'))push('Endêmica','Endêmica da Mata Atlântica');
+    if(r.origin==='Exótica')push('Exótica',r.flags.includes('Exótica invasora')?'Exótica invasora':'Exótica');
+    if(r.flags.includes('Interesse médico'))push('Interesse médico','Peçonhenta');
+    if(r.abund==='Rara'||r.abund==='Raro')push('Rara','Facilidade de observação: rara (RVS São Pedro)');
+  });
+  Object.values(byKey).forEach(o=>R.push(o));
+  add('Exótica','Flora','Urochloa decumbens','braquiária',['PNMSH'],'Exótica invasora; cobertura 3–4 nas parcelas 1–5');
+  add('Exótica','Flora','Melinis repens','capim-favorito',['RBLJL'],'Invasora; maior IVI (9,84) na fitossociologia campestre');
+  return R;
+}
+function vInteresse(){
+  const R=interesseRows().filter(r=>S.uc==='all'||r.ucs.includes(S.uc));
+  const tipos=['Ameaçada','Endêmica','Rara','Exótica','Interesse médico'];
+  const cnt=t=>R.filter(r=>r.tipo===t).length;
+  return `<div class="kpis">${tipos.map(t=>kpi(t==='Exótica'?'Exóticas':t==='Endêmica'?'Endêmicas':t==='Rara'?'Raras':t==='Ameaçada'?'Ameaçadas':t,cnt(t),{Ameaçada:'flora RS/BR e fauna',Endêmica:'aves da Mata Atlântica',Rara:'aves de baixa detecção',Exótica:'fauna e flora',['Interesse médico']:'peçonhentas'}[t])).join('')}</div>
+  <div class="card"><div class="toolbar">${chips([['all','Todos os tipos'],...tipos.map(t=>[t,t])],S.int.tipo,'inttipo')}<input type="search" id="intq" data-in="intq" placeholder="Buscar espécie ou nome popular" value="${esc(S.int.q)}"></div><div id="inttab"></div>
+  <p class="note">Ameaçadas: lista nominal de flora (RS/BR) e fauna citada nos relatórios. Endêmicas e raras: aves do RVS São Pedro (Quadros 7 e 8). Ainda não há categoria de ameaça por espécie para a fauna nem lista de exóticas vegetais por UC.</p></div>`;
+}
+function intTable(){
+  const el=$('#inttab');if(!el)return; const q=S.int.q.toLowerCase();
+  const rows=interesseRows().filter(r=>(S.uc==='all'||r.ucs.includes(S.uc))&&(S.int.tipo==='all'||r.tipo===S.int.tipo)&&(!q||(r.sci+' '+r.common).toLowerCase().includes(q)))
+   .sort((a,b)=>a.tipo.localeCompare(b.tipo)||a.sci.localeCompare(b.sci));
+  const cls={Ameaçada:'thr',Endêmica:'end',Exótica:'exo'};
+  el.innerHTML=`<p class="note" style="margin:0 0 8px">${nf(rows.length)} registros</p><div class="tw"><table><thead><tr><th>Tipo</th><th>Espécie</th><th>Grupo</th><th>UCs</th><th>Detalhe</th></tr></thead><tbody>${rows.map(r=>`<tr><td><span class="badge ${cls[r.tipo]||'med'}">${r.tipo}</span></td><td>${sci(r.sci)}${r.common?`<br><small style="color:var(--muted)">${esc(r.common)}</small>`:''}</td><td>${r.grupo}</td><td>${r.ucs.map(ucTag).join('<br>')}</td><td>${esc(r.det)}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
+/* ---------- 5. ÁGUA ---------- */
+const KC={'Ótima':'var(--k-otima)','Boa':'var(--k-boa)','Razoável':'var(--k-razoavel)','Ruim':'var(--k-ruim)','Péssima':'var(--k-pessima)'};
+function vAgua(){
+  const A=D.agua,all=S.uc==='all';
+  const st=A.stations.filter(s=>all||s.uc===S.uc);
+  const cnt=(f)=>A.classes.map(c=>({k:c.k,n:st.filter(s=>s[f]===c.k).length}));
+  const stack=(f,t)=>{const c=cnt(f);return `<div style="margin-bottom:12px"><div style="font-size:13px;margin-bottom:4px">${t}</div><div class="prog" style="height:22px">${c.filter(x=>x.n).map(x=>`<i style="width:${x.n/st.length*100}%;background:${KC[x.k]};border-right:2px solid var(--surface);color:#111;font:600 11px/22px var(--mono);text-align:center" data-tip="${x.k}: ${x.n} estações">${x.n}</i>`).join('')}</div></div>`};
+  const bands=A.classes.slice().reverse().map(c=>`<i style="width:${(c.hi-c.lo+(c.lo?1:1))/101*100}%;background:${KC[c.k]}"></i>`).join('');
+  const row=s=>{const a=Math.min(s.c1,s.c2),b=Math.max(s.c1,s.c2);const p=v=>v/100*100;
+    return `<div class="r"><span>${ucDot(s.uc)} ${s.station}</span><div class="tr">${bands}<div class="ln" style="left:${p(a)}%;width:${p(b)-p(a)}%"></div><div class="pt" style="left:${p(s.c1)}%" data-tip="${s.station} · 1ª campanha: ${s.c1} (${s.k1})"></div><div class="pt b" style="left:${p(s.c2)}%" data-tip="${s.station} · 2ª campanha: ${s.c2} (${s.k2})"></div></div><span class="v">${s.c1} → ${s.c2}</span></div>`};
+  const byUC=D.ucs.filter(u=>all||u.code===S.uc).map(u=>{const x=A.stations.filter(s=>s.uc===u.code);return {u,n:x.length,m1:avg(x.map(s=>s.c1)),m2:avg(x.map(s=>s.c2))}});
+  const worst=st.slice().sort((a,b)=>a.c2-b.c2)[0];
+  return `<div class="kpis">
+    ${kpi('Estações',st.length,'pontos de coleta')}
+    ${kpi('IQA médio, 1ª campanha',nf(avg(st.map(s=>s.c1)),0),'escala 0–100')}
+    ${kpi('IQA médio, 2ª campanha',nf(avg(st.map(s=>s.c2)),0),'escala 0–100')}
+    ${kpi('Ruim ou Péssima (2ª)',st.filter(s=>s.c2<=50).length,`de ${st.length} estações`)}
+    ${kpi('Pior estação (2ª)',worst.station,`IQA ${worst.c2} · ${worst.k2}`)}
+  </div>
+  <div class="grid g2">
+    <div class="card"><h3>IQA por estação</h3><p class="sub">Círculo vazio: 1ª campanha. Círculo cheio: 2ª campanha. Fundo: faixas de classificação.</p>
+      <div class="dumb">${st.map(row).join('')}</div>
+      <div class="legend" style="margin-top:10px">${A.classes.map(c=>`<span><i style="background:${KC[c.k]}"></i>${c.k} ${c.lo}–${c.hi}</span>`).join('')}</div></div>
+    <div class="grid" style="align-content:start">
+      <div class="card"><h3>Estações por classe</h3><p class="sub">Número de estações em cada classe do IQA</p>${stack('k1','1ª campanha')}${stack('k2','2ª campanha')}
+        <div class="legend">${A.classes.map(c=>`<span><i style="background:${KC[c.k]}"></i>${c.k}</span>`).join('')}</div></div>
+      <div class="card"><h3>Média por UC</h3><p class="sub">IQA médio das estações</p><table><thead><tr><th>UC</th><th class="num">Est.</th><th class="num">1ª</th><th class="num">2ª</th><th class="num">Δ</th></tr></thead><tbody>${byUC.map(r=>`<tr><td>${ucTag(r.u.code)}</td><td class="num">${r.n}</td><td class="num">${nf(r.m1,0)}</td><td class="num">${nf(r.m2,0)}</td><td class="num" style="color:${r.m2<r.m1?'var(--bad)':'var(--ok)'}">${r.m2-r.m1>0?'+':''}${nf(r.m2-r.m1,0)}</td></tr>`).join('')}</tbody></table></div>
+      <div class="card"><h3>Parâmetros monitorados</h3><p class="sub">Interpretados frente ao IQA (ANA) e à Resolução CONAMA nº 357/2005</p>${A.params.map(p=>`<span class="badge">${p}</span>`).join(' ')}<p class="note">Os valores brutos de cada parâmetro e as datas das campanhas ainda não foram carregados.</p></div>
+    </div>
+  </div>`;
+}
+
+/* ---------- 6. EDUCAÇÃO AMBIENTAL ---------- */
+function eduRecs(){return D.edu.records.filter(r=>S.uc==='all'||r.uc===S.uc)}
+function vEduc(){
+  const E=D.edu,all=S.uc==='all',R=eduRecs();
+  const real=R.filter(r=>r.status==='Realizada');
+  const part=sum(real.map(r=>r.n||0)), semN=real.filter(r=>r.n==null).length;
+  const past=R.filter(r=>r.date&&r.date<=REF);
+  const den=past.filter(r=>['Realizada','Cancelada','Não realizada'].includes(r.status)).length;
+  const taxa=den?real.filter(r=>r.date<=REF).length/den*100:0;
+  const meses=[];for(let k=0;k<22;k++){const t=2025*12+2+k;meses.push(Math.floor(t/12)+'-'+String(t%12+1).padStart(2,'0'))}
+  const codes=D.ucs.filter(u=>all||u.code===S.uc);
+  const series=codes.map(u=>({name:u.short,color:col(u.code),values:meses.map(mm=>real.filter(r=>r.uc===u.code&&r.date&&r.date.slice(0,7)===mm).length)}));
+  const cntBy=(arr,k)=>{const o={};arr.forEach(r=>o[r[k]]=(o[r[k]]||0)+1);return Object.entries(o).sort((a,b)=>b[1]-a[1])};
+  const statusOrder=['Realizada','Agendada','Cancelada','Não realizada','Pendente (sem retorno)','Sem status'];
+  const stc=cntBy(R,'status').sort((a,b)=>statusOrder.indexOf(a[0])-statusOrder.indexOf(b[0]));
+  const stcol={Realizada:'var(--ok)',Agendada:'var(--seq)',Cancelada:'var(--bad)','Não realizada':'var(--k-ruim)','Pendente (sem retorno)':'var(--warn)','Sem status':'var(--muted)'};
+  const partUC=codes.map(u=>({label:u.short,value:sum(real.filter(r=>r.uc===u.code).map(r=>r.n||0)),color:col(u.code)}));
+  const A=E.athena,usedA=A.quota-A.remaining;
+  const types=['all',...new Set(R.map(r=>r.type))];
+  return `<div class="kpis">
+    ${kpi('Atividades realizadas',nf(real.length),`de ${nf(R.length)} registros na planilha`)}
+    ${kpi('Participantes',nf(part),`${semN} atividades sem número informado`,'Soma dos números informados nas atividades realizadas')}
+    ${kpi('Taxa de realização',nf(taxa,0)+'%','realizadas ÷ (realizadas + canceladas + não realizadas), até hoje','Considera atividades com data até '+fmtDate(REF))}
+    ${kpi('Canceladas',nf(R.filter(r=>r.status==='Cancelada').length),`${nf(R.filter(r=>r.status==='Não realizada').length)} não realizadas`)}
+    ${kpi('Contrato Athena',`${A.remaining} restantes`,`de ${A.quota} atividades (cada condutor presente consome 1)`)}
+  </div>
+  <div class="grid g2">
+    <div class="card" style="grid-column:1/-1"><h3>Atividades realizadas por mês</h3><p class="sub">Contagem por unidade; março/2025 a dezembro/2026 (dezembro ainda em andamento)</p>${columns(meses,series,{short:mlabel,every:2,totals:true,step:5})}</div>
+    <div class="card"><h3>Situação dos registros</h3><p class="sub">Todos os registros da planilha${all?'':' da UC'}</p>${hbars(stc.map(([k,v])=>({label:k,value:v,color:stcol[k]})))}
+      <p class="note">${nf(R.filter(r=>r.status==='Sem status'||r.status==='Pendente (sem retorno)').length)} registros com data passada continuam sem status ou como pendentes.</p></div>
+    <div class="card"><h3>Participantes por unidade</h3><p class="sub">Atividades realizadas</p>${hbars(partUC)}</div>
+    <div class="card"><h3>Tipo de atividade</h3><p class="sub">Atividades realizadas</p>${hbars(cntBy(real,'type').map(([k,v])=>({label:k,value:v,color:'var(--accent)'})))}</div>
+    <div class="card"><h3>Perfil do público</h3><p class="sub">Classificação automática pelo nome do grupo</p>${hbars(cntBy(real,'public').map(([k,v])=>({label:k,value:v,color:'var(--accent)'})))}</div>
+    <div class="card"><h3>Contrato Athena</h3><p class="sub">Atividades consumidas e restantes</p><div class="prog" style="height:22px"><i style="width:${usedA/A.quota*100}%;background:var(--accent)" data-tip="${usedA} consumidas"></i></div><div class="legend"><span><i style="background:var(--accent)"></i>${usedA} consumidas</span><span><i style="background:var(--track)"></i>${A.remaining} restantes</span></div>
+      <p class="note">${A.log.length} registros desde ${fmtDate(A.log[0].date)}. Último lançamento: ${fmtDate(A.log[A.log.length-1].date)}.</p></div>
+    <div class="card"><h3>Relatório do ano contratual</h3><p class="sub">${E.relatorio.periodo}</p><div class="mini"><div class="stat"><span>Participantes atendidos</span><b>${nf(E.relatorio.participantes)}</b></div><div class="stat"><span>Formulários respondidos</span><b>${E.relatorio.formularios}</b></div><div class="stat"><span>Atividades realizadas</span><b>${E.relatorio.realizadas}</b></div><div class="stat"><span>Atividades canceladas</span><b>${E.relatorio.canceladas}</b></div></div>
+      <p class="note">Números agregados do relatório, em recorte diferente da planilha. Não somar com os valores ao lado.</p></div>
+  </div>`;
+}
+function eduTable(){
+  const el=$('#edutab');if(!el)return;const q=S.edu.q.toLowerCase();
+  const rows=eduRecs().filter(r=>(S.edu.status==='all'||r.status===S.edu.status)&&(S.edu.type==='all'||r.type===S.edu.type)&&(!q||(r.visitor+' '+r.notes).toLowerCase().includes(q))).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  const sc={Realizada:'end',Cancelada:'thr','Não realizada':'thr',Agendada:'med'};
+  el.innerHTML=`<p class="note" style="margin:0 0 8px">${nf(rows.length)} registros${rows.length>S.edu.n?`, mostrando ${S.edu.n}`:''}</p><div class="tw"><table><thead><tr><th>Data</th><th>UC</th><th>Tipo</th><th>Grupo</th><th class="num">Pessoas</th><th>Situação</th></tr></thead><tbody>${rows.slice(0,S.edu.n).map(r=>`<tr><td style="white-space:nowrap">${fmtDate(r.date)}${r.start?`<br><small style="color:var(--muted)">${r.start}${r.end?'–'+r.end:''}</small>`:''}</td><td>${ucTag(r.uc)}</td><td>${esc(r.type)}</td><td>${esc(r.visitor)||'—'}${r.notes?`<br><small style="color:var(--muted)">${esc(r.notes)}</small>`:''}</td><td class="num">${r.n??'—'}</td><td><span class="badge ${sc[r.status]||''}">${esc(r.status)}</span></td></tr>`).join('')||'<tr><td colspan="6" style="color:var(--muted)">Nenhum registro com esses filtros.</td></tr>'}</tbody></table></div>${rows.length>S.edu.n?'<button class="more" data-act="edumore">Mostrar mais</button>':''}`;
+}
+
+/* ---------- 7. TERRITÓRIO ---------- */
+function vTerr(){
+  const us=ucs();
+  const cards=us.map(u=>{
+    const lim=D.geo.find(g=>g.uc===u.code&&g.kind==='limite'), zas=D.geo.filter(g=>g.uc===u.code&&g.kind==='za');
+    const diff=(lim.area_km2*100-u.area_oficial_ha)/u.area_oficial_ha*100;
+    return `<div class="card" style="border-top:3px solid ${col(u.code)}"><h3>${esc(u.name)}</h3><p class="sub">${esc(u.cat)}</p>
+      ${mapSVG([{ring:lim.ring,uc:u.code,kind:'limite',tip:u.short}],{w:420,h:300,big:true,aria:'Limite de '+u.name})}
+      <div class="mini" style="margin-top:10px"><div class="stat"><span>Área oficial informada</span><b>${nf(u.area_oficial_ha,1)} ha</b></div><div class="stat"><span>Área do polígono (KMZ)</span><b>${nf(lim.area_km2*100,1)} ha</b></div><div class="stat"><span>Perímetro (KMZ)</span><b>${nf(lim.perim_km,1)} km</b></div>${zas.map(z=>`<div class="stat"><span>${esc(z.label)}</span><b>${nf(z.area_km2,1)} km²</b></div>`).join('')}</div>
+      ${Math.abs(diff)>8?`<div class="alert warn">O polígono é ${nf(Math.abs(diff),0)}% ${diff>0?'maior':'menor'} que a área oficial. Conferir qual limite o KMZ representa.</div>`:''}</div>`}).join('');
+  return `<div class="card"><h2>Mapa geral</h2><p class="sub">Limites e zonas de amortecimento do KMZ. Pontos de estações, parcelas e registros entram quando houver coordenadas.</p>
+    <div class="toolbar"><button class="chip" data-act="mapza" aria-pressed="${S.za!==false}">Zonas de amortecimento</button></div>
+    ${mapSVG(geoLayers(us.map(u=>u.code),{za:S.za!==false}),{w:900,h:520,marker:true})}</div>
+    <div class="sec"><h2>Limites por unidade</h2></div><div class="grid g2">${cards}</div>`;
+}
+
+/* ---------- 8. DADOS E FONTES ---------- */
+function vDados(){
+  const R=D.edu.records,past=R.filter(r=>r.date&&r.date<=REF);
+  const semSt=past.filter(r=>r.status==='Sem status'||r.status==='Pendente (sem retorno)').length;
+  const lista=D.flora.threatened, graf=Object.fromEntries(D.flora.richness.map(r=>[r.uc,r.ameacadas]));
+  const ln=uc=>lista.filter(t=>t.ucs.includes(uc)).length;
+  const incons=[
+    ['Aves do RVS São Pedro',`A apresentação técnica citava 130 espécies. O Quadro 7 do relatório de mar/2026 lista <b>${D.fauna.species.filter(r=>r.uc==='RVSSP'&&r.group==='Aves').length}</b>. O painel usa o quadro; a soma mensal confere com o total do relatório (63, 72, 67, 65, 63, 65).`],
+    ['Anfíbios do RVS São Pedro','O texto do relatório diz 3 espécies (1 exótica e 2 nativas), mas o Quadro 4 lista 6 (5 nativas e 1 exótica). O painel usa o quadro.'],
+    ['Flora: planilha revisada x relatórios',`A lista florística revisada tem <b>${D.flora.consolidado.total}</b> espécies únicas (o quadro anterior dizia 984). Por UC, a aba de resumo da planilha traz PNMO ${D.flora.resumo_planilha.PNMO[0]} e RVSSP ${D.flora.resumo_planilha.RVSSP[0]}, mas a lista consolidada tem ${D.flora.richness.find(r=>r.uc==='PNMO').total} e ${D.flora.richness.find(r=>r.uc==='RVSSP').total}. A aba do Morro do Osso tem 530 linhas, com nomes repetidos (518 únicos). Painéis usam a lista consolidada.`],
+    ['Drimys angustifolia (REBIO do Lami)','Está na aba de ameaçadas da REBIO do Lami (16 espécies, igual ao resumo), mas não aparece na lista consolidada nem em TOTAL_AMEACADAS (15 para a REBIO). O painel usa a lista consolidada; incluir a espécie elevaria a flora total para 990 e as ameaçadas para 40.'],
+    ['Status "A confirmar" na flora','As abas por UC marcam 13 (REBIO), 17 (Morro do Osso), 11 (PNMSH) e 27 (RVSSP) espécies com origem a confirmar. Na lista consolidada todas aparecem como Nativa ou Exótica; conferir antes de usar as contagens de nativas.'],
+    ['Flora ameaçada por UC',`Gráfico do relatório: PNMSH ${graf.PNMSH}, RBLJL ${graf.RBLJL}, RVSSP ${graf.RVSSP}, PNMO ${graf.PNMO}. Lista nominal: PNMSH ${ln('PNMSH')}, RBLJL ${ln('RBLJL')}, RVSSP ${ln('RVSSP')}, PNMO ${ln('PNMO')}. Os dois conjuntos diferem em 3 UCs.`],
+    ['Aves do PN Morro do Osso','A apresentação anterior citava 82 espécies. A lista nominal do relatório (set/25 a nov/26) tem 87: 84 nativas e 3 exóticas (pombo-doméstico, periquito-de-encontro-amarelo e papagaio-verdadeiro). Os marcadores mensais foram transcritos das imagens e ainda não foram conferidos por total mensal, como foram os do RVS São Pedro.'],
+    ['Fitossociologia do PN Morro do Osso','Há dois levantamentos campestres: jan/2026 (10 parcelas, 81 espécies, só os 10 maiores IVI) e nov/2026 (4 parcelas, 66 táxons, tabela completa). Os dois são mostrados em separado. Na tabela de nov/2026 as colunas conferem: CA soma 98, IVI = média de FR e CR, e FR soma 99,88% por arredondamento.'],
+    ['Fauna do PNM Saint\'Hilaire','O painel anterior mostrava 162 espécies. A lista nominal recebida confere com os totais por grupo: 159 nativas (136 aves, 7 mamíferos, 7 répteis e 9 anfíbios) e 4 exóticas (3 aves e o cão doméstico, que não está na planilha).'],
+    ['Fauna da REBIO do Lami','A lista nominal recebida difere dos totais da apresentação anterior: 127 aves (antes 126), 9 répteis (antes 10) e 9 mamíferos nativos mais 2 exóticos (antes 11 e 2). Total de 158 espécies nativas (antes 160). O painel usa a lista nominal. Na aba de répteis o cabeçalho tem uma coluna sem nome, tratada como o 13º mês; a aba "geral" conta 12 anuros e a aba de anfíbios lista 13.'],
+    ['Nomes científicos da fauna (REBIO e PNM Saint\'Hilaire)','Foram corrigidos apenas erros evidentes (Philodryas olfersii, Physalaemus biligonigerus, Thamnodynastes strigatus, Rostrhamus sociabilis, Rattus norvegicus). As demais grafias seguem a planilha e não foram conferidas contra uma taxonomia de referência. Na REBIO, 25 aves têm marcas mensais diferentes entre a aba de aves e a aba "atualização"; o painel usa a aba "atualização".'],
+    ['Estações de água','O painel anterior dizia 18 estações; os dados e a apresentação têm 19 (PNMO 5, PNMSH 4, RVSSP 3, RBLJL 7).'],
+    ['Áreas e zonas de amortecimento','A área do polígono da REBIO do Lami no KMZ (≈223 ha) difere da área oficial (179,78 ha). As zonas de amortecimento do RVS São Pedro (≈120 km²) e da REBIO (≈86 km²) são muito maiores que as demais; confirmar a definição de cada camada.'],
+    ['Educação ambiental',`${semSt} registros com data passada estão sem status ou pendentes. Os números do relatório do contrato (1.079 participantes) e os da planilha não devem ser somados.`],
+    ['Nomes científicos corrigidos','Mackenziaena leachii, Stilpnia preciosa, Alternanthera lanata, Elyonurus muticus e o nome popular "pariri" foram padronizados. "Simingia lutea" e "Cynagrostis viridiflavescens" ficaram como no relatório; conferir a grafia.']
+  ];
+  const pend=[
+    'Abundância por espécie e esforço amostral (transecções, armadilhas fotográficas) das quatro UCs; hoje há presença mensal, sem número de indivíduos.',
+    'Ano de cada coluna mensal das listas da REBIO do Lami (set a set) e do PNM Saint\'Hilaire (out a out): foi assumido set/2025 a set/2026 e out/2025 a out/2026.',
+    'Lista de endêmicas da flora por UC e tabelas brutas das parcelas campestres da REBIO do Lami, do RVS São Pedro e do levantamento de jan/2026 do PN Morro do Osso (10 parcelas; só os 10 maiores IVI estão disponíveis). A tabela de nov/2026 do PN Morro do Osso (4 parcelas) já está completa.',
+    'Data do levantamento das parcelas do PNM Saint\'Hilaire e a escala de cobertura (0–4) usada.',
+    'Valores brutos dos parâmetros de água (OD, DBO, coliformes, pH, nitrogênio, fósforo, turbidez, sólidos) e datas das campanhas.',
+    'Coordenadas de estações de água, parcelas, armadilhas fotográficas e registros de espécies (KML de pontos).',
+    'Número de participantes e status das atividades de educação ambiental sem informação; formulários de avaliação.',
+    'Categoria de ameaça e lista de exóticas invasoras da fauna e da flora por UC.'
+  ];
+  const fontes=[['Listas de espécies da REBIO do Lami e do PNM Saint\'Hilaire (planilhas)','Anfíbios, répteis, aves e mamíferos com presença mensal e forma de registro: 160 espécies na REBIO (set a set) e 162 no PNM Saint\'Hilaire (out a out), além do cão doméstico já registrado.'],['Planilha florística das UCs (FLORISTICA_TOTAL_UCS_POA)','Lista consolidada com 989 espécies, abas por UC, ameaçadas (RS/BR) e exóticas, com nomes revisados. Alimenta riqueza, hábito, famílias, compartilhamento e flora exótica.'],['Relatório PN Morro do Osso (nov/2026)','Quadros 2, 3, 4 e 7 de fauna (set/25 a nov/26), Tabela 2 de fitossociologia campestre e nota sobre a nova ocorrência de Dyckia choristaminea.'],['Planilha de agendamentos de educação ambiental','185 registros nas abas REBIO, PNMO, REFÚGIO e PNMSH, mais o controle do contrato Athena. A aba de inscrições não entra, para evitar duplicidade e dados de contato.'],['KMZ de limites e zonas de amortecimento','9 polígonos simplificados para exibição (tolerância de cerca de 9 m).'],['Relatório de monitoramento do RVS São Pedro','Quadros 4 a 8 e 13: anfíbios, répteis, aves, endêmicas e mamíferos.'],['Relatório de fitossociologia do PNM Saint\'Hilaire','Tabela 3: 130 registros em 10 parcelas.'],['CSV de fauna do PNM Saint\'Hilaire','16 espécies de anfíbios e répteis com método e observações.'],['Apresentação técnica do ano contratual e painéis anteriores','Flora, fitossociologia, IQA, curva de acumulação de aves, totais de fauna por UC e perfil das UCs.']];
+  return `<div class="grid g2"><div class="card"><h2>Pontos para conferir</h2><p class="sub">Divergências encontradas entre fontes, mantidas como estão e sinalizadas</p>${incons.map(([t,x])=>`<div style="padding:8px 0;border-top:1px solid var(--line)"><b>${t}</b><div style="font-size:13px;color:var(--muted)">${x}</div></div>`).join('')}</div>
+  <div class="grid" style="align-content:start"><div class="card"><h2>Dados que faltam</h2><p class="sub">Enviando qualquer item abaixo, o painel passa a mostrá-lo</p><ul class="tight">${pend.map(p=>`<li>${p}</li>`).join('')}</ul></div>
+  <div class="card"><h2>Fontes</h2>${fontes.map(([t,x])=>`<div style="padding:7px 0;border-top:1px solid var(--line)"><b>${t}</b><div style="font-size:13px;color:var(--muted)">${x}</div></div>`).join('')}</div></div></div>`;
+}
+</script>
+
+</body></html>
